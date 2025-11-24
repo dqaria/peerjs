@@ -21,6 +21,7 @@ import { Raw } from "./dataconnection/BufferedConnection/Raw";
 import { Json } from "./dataconnection/BufferedConnection/Json";
 
 import { EventEmitterWithError, PeerError } from "./peerError";
+import { environment } from "./environment";
 
 class PeerOptions implements PeerJSOption {
 	/**
@@ -240,7 +241,14 @@ export class Peer extends EventEmitterWithError<PeerErrorType, PeerEvents> {
 
 		// Detect relative URL host.
 		if (this._options.host === "/") {
-			this._options.host = window.location.hostname;
+			if (environment.isBrowser) {
+				this._options.host = window.location.hostname;
+			} else {
+				// In Node.js, cannot use relative host
+				throw new Error(
+					'In Node.js environment, you must specify an absolute host. Cannot use "/" as host.',
+				);
+			}
 		}
 
 		// Set path correctly.

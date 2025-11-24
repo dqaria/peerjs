@@ -9,6 +9,10 @@ import {
 } from "./enums";
 import type { BaseConnection, BaseConnectionEvents } from "./baseconnection";
 import type { ValidEventTypes } from "eventemitter3";
+import {
+	getRTCPeerConnection,
+	getRTCSessionDescription,
+} from "./node-adapter";
 
 /**
  * Manages all negotiations between Peers.
@@ -52,7 +56,8 @@ export class Negotiator<
 	private _startPeerConnection(): RTCPeerConnection {
 		logger.log("Creating RTCPeerConnection.");
 
-		const peerConnection = new RTCPeerConnection(
+		const RTCPeerConnectionClass = getRTCPeerConnection();
+		const peerConnection = new RTCPeerConnectionClass(
 			this.connection.provider.options.config,
 		);
 
@@ -304,7 +309,8 @@ export class Negotiator<
 
 	/** Handle an SDP. */
 	async handleSDP(type: string, sdp: any): Promise<void> {
-		sdp = new RTCSessionDescription(sdp);
+		const RTCSessionDescriptionClass = getRTCSessionDescription();
+		sdp = new RTCSessionDescriptionClass(sdp);
 		const peerConnection = this.connection.peerConnection;
 		const provider = this.connection.provider;
 

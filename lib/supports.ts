@@ -1,4 +1,6 @@
 import webRTCAdapter_import from "webrtc-adapter";
+import { environment } from "./environment";
+import { isWebRTCSupported as isNodeWebRTCSupported } from "./node-adapter";
 
 const webRTCAdapter: typeof webRTCAdapter_import =
 	//@ts-ignore
@@ -9,6 +11,7 @@ export const Supports = new (class {
 		typeof navigator !== "undefined"
 			? ["iPad", "iPhone", "iPod"].includes(navigator.platform)
 			: false;
+	readonly isNode = environment.isNode;
 	readonly supportedBrowsers = ["firefox", "chrome", "safari"];
 
 	readonly minFirefoxVersion = 59;
@@ -16,10 +19,18 @@ export const Supports = new (class {
 	readonly minSafariVersion = 605;
 
 	isWebRTCSupported(): boolean {
+		if (environment.isNode) {
+			return isNodeWebRTCSupported();
+		}
 		return typeof RTCPeerConnection !== "undefined";
 	}
 
 	isBrowserSupported(): boolean {
+		// Node.js is supported if node-datachannel is available
+		if (environment.isNode) {
+			return this.isWebRTCSupported();
+		}
+
 		const browser = this.getBrowser();
 		const version = this.getVersion();
 
@@ -36,14 +47,27 @@ export const Supports = new (class {
 	}
 
 	getBrowser(): string {
+		if (environment.isNode) {
+			return "node";
+		}
 		return webRTCAdapter.browserDetails.browser;
 	}
 
 	getVersion(): number {
+		if (environment.isNode) {
+			// Return Node.js version
+			const match = process.version.match(/^v(\d+)/);
+			return match ? parseInt(match[1], 10) : 0;
+		}
 		return webRTCAdapter.browserDetails.version || 0;
 	}
 
 	isUnifiedPlanSupported(): boolean {
+		// Node.js with node-datachannel supports unified plan
+		if (environment.isNode) {
+			return true;
+		}
+
 		const browser = this.getBrowser();
 		const version = webRTCAdapter.browserDetails.version || 0;
 
@@ -76,6 +100,7 @@ export const Supports = new (class {
 		return `Supports:
     browser:${this.getBrowser()}
     version:${this.getVersion()}
+    isNode:${this.isNode}
     isIOS:${this.isIOS}
     isWebRTCSupported:${this.isWebRTCSupported()}
     isBrowserSupported:${this.isBrowserSupported()}

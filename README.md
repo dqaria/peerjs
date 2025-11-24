@@ -6,6 +6,8 @@
 
 PeerJS provides a complete, configurable, and easy-to-use peer-to-peer API built on top of WebRTC, supporting both data channels and media streams.
 
+**Now supports Node.js!** Run PeerJS peers in Node.js environments using [node-datachannel](https://github.com/murat-dogan/node-datachannel).
+
 ## Live Example
 
 Here's an example application that uses both media and data connections: https://glitch.com/~peerjs-video. The example also uses its own [PeerServer](https://github.com/peers/peerjs-server).
@@ -41,11 +43,34 @@ with yarn:
 import { Peer } from "peerjs";
 ```
 
+**For Node.js support, also install node-datachannel:**
+
+```bash
+npm install node-datachannel
+```
+
 **Create a Peer**
 
 ```javascript
 const peer = new Peer("pick-an-id");
 // You can pick your own id or omit the id if you want to get a random one from the server.
+```
+
+**Node.js Example:**
+
+```javascript
+import { Peer } from "peerjs";
+
+const peer = new Peer("node-peer-id", {
+	host: "0.peerjs.com", // Must specify absolute host in Node.js
+	port: 443,
+	path: "/",
+	secure: true,
+});
+
+peer.on("open", (id) => {
+	console.log("My peer ID is: " + id);
+});
 ```
 
 ## Data connections
