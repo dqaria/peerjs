@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+	<head>
+		<title>PeerJS Browser Example</title>
+		<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+		<style>
+			body {
+				font-family: Arial, sans-serif;
+				max-width: 800px;
+				margin: 50px auto;
+				padding: 20px;
+			}
+			.container {
+				border: 1px solid #ddd;
+				padding: 20px;
+				border-radius: 5px;
+			}
+			input,
+			button {
+				padding: 10px;
+				margin: 5px;
+				font-size: 14px;
+			}
+			#log {
+				background: #f5f5f5;
+				padding: 10px;
+				height: 300px;
+				overflow-y: auto;
+				font-family: monospace;
+				font-size: 12px;
+				border: 1px solid #ddd;
+				margin-top: 10px;
+			}
+			.log-entry {
+				margin: 5px 0;
+			}
+			.log-sent {
+				color: blue;
+			}
+			.log-received {
+				color: green;
+			}
+			.log-error {
+				color: red;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>PeerJS Browser Example</h1>
+
+		<div class="container">
+			<h2>Connect to Node.js Peer</h2>
+			<p>Your Peer ID: <strong id="myPeerId">Connecting...</strong></p>
+
+			<div>
+				<input
+					type="text"
+					id="remotePeerId"
+					placeholder="Enter remote peer ID"
+					style="width: 300px"
+				/>
+				<button onclick="connect()">Connect</button>
+			</div>
+
+			<div style="margin-top: 20px">
+				<input
+					type="text"
+					id="messageInput"
+					placeholder="Enter message"
+					style="width: 300px"
+				/>
+				<button onclick="sendMessage()">Send</button>
+			</div>
+
+			<h3>Log:</h3>
+			<div id="log"></div>
+		</div>
+
+		<script>
+			let peer;
+			let conn;
+
+			function log(message, type = "info") {
+				const logDiv = document.getElementById("log");
+				const entry = document.createElement("div");
+				entry.className = "log-entry log-" + type;
+				entry.textContent = new Date().toLocaleTimeString() + " - " + message;
+				logDiv.appendChild(entry);
+				logDiv.scrollTop = logDiv.scrollHeight;
+			}
+
+			// Create peer
+			peer = new Peer();
+
+			peer.on("open", (id) => {
+				document.getElementById("myPeerId").textContent = id;
+				log("✓ Peer opened with ID: " + id);
+			});
+
+			peer.on("connection", (connection) => {
+				conn = connection;
+				log("✓ Incoming connection from: " + conn.peer, "received");
+				setupConnection(conn);
+			});
+
+			peer.on("error", (err) => {
+				log("✗ Error: " + err.message, "error");
+			});
+
+			function connect() {
+				const remotePeerId = document.getElementById("remotePeerId").value;
+				if (!remotePeerId) {
+					alert("Please enter a remote peer ID");
+					return;
+				}
+
+				log("Connecting to: " + remotePeerId);
+				conn = peer.connect(remotePeerId);
+				setupConnection(conn);
+			}
+
+			function setupConnection(connection) {
+				connection.on("open", () => {
+					log("✓ Connection opened with: " + connection.peer);
+				});
+
+				connection.on("data", (data) => {
+					log("← Received: " + JSON.stringify(data), "received");
+				});
+
+				connection.on("close", () => {
+					log("✗ Connection closed with: " + connection.peer);
+				});
+
+				connection.on("error", (err) => {
+					log("✗ Connection error: " + err.message, "error");
+				});
+			}
+
+			function sendMessage() {
+				if (!conn || !conn.open) {
+					alert("Not connected to any peer");
+					return;
+				}
+
+				const message = document.getElementById("messageInput").value;
+				if (!message) {
+					return;
+				}
+
+				conn.send(message);
+				log("→ Sent: " + message, "sent");
+				document.getElementById("messageInput").value = "";
+			}
+
+			// Allow sending with Enter key
+			document
+				.getElementById("messageInput")
+				.addEventListener("keypress", (e) => {
+					if (e.key === "Enter") {
+						sendMessage();
+					}
+				});
+		</script>
+	</body>
+</html>

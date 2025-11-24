@@ -3,6 +3,7 @@ import * as BinaryPack from "peerjs-js-binarypack";
 import { Supports } from "./supports";
 import { validateId } from "./utils/validateId";
 import { randomToken } from "./utils/randomToken";
+import { environment } from "./environment";
 
 export interface UtilSupportsObj {
 	/**
@@ -129,7 +130,26 @@ export class Util extends BinaryPackChunker {
 	blobToArrayBuffer(
 		blob: Blob,
 		cb: (arg: ArrayBuffer | null) => void,
-	): FileReader {
+	): FileReader | null {
+		if (environment.isNode) {
+			// In Node.js, Blob is available but FileReader is not
+			// We can use blob.arrayBuffer() which returns a Promise
+			if (blob && typeof (blob as any).arrayBuffer === "function") {
+				(blob as any)
+					.arrayBuffer()
+					.then((buffer: ArrayBuffer) => cb(buffer))
+					.catch(() => cb(null));
+				return null;
+			}
+			// Fallback: if it's a Buffer, convert directly
+			if (Buffer.isBuffer(blob)) {
+				cb(blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength));
+				return null;
+			}
+			cb(null);
+			return null;
+		}
+
 		const fr = new FileReader();
 
 		fr.onload = function (evt) {
@@ -153,6 +173,10 @@ export class Util extends BinaryPackChunker {
 		return byteArray.buffer;
 	}
 	isSecure(): boolean {
+		if (environment.isNode) {
+			// In Node.js, we're always "secure" as there's no protocol
+			return true;
+		}
 		return location.protocol === "https:";
 	}
 }

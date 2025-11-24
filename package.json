@@ -186,6 +186,7 @@
 		"@swc/core": "^1.3.27",
 		"@swc/jest": "^0.2.24",
 		"@types/jasmine": "^5.0.0",
+		"@types/node": "^24.10.1",
 		"@wdio/browserstack-service": "^8.11.2",
 		"@wdio/cli": "^8.11.2",
 		"@wdio/globals": "^8.11.2",
@@ -209,6 +210,11 @@
 		"eventemitter3": "^4.0.7",
 		"peerjs-js-binarypack": "^2.1.0",
 		"webrtc-adapter": "^9.0.0"
+	},
+	"peerDependenciesMeta": {
+		"node-datachannel": {
+			"optional": true
+		}
 	},
 	"alias": {
 		"process": false,
